@@ -36,6 +36,7 @@ android {
 
         // Custom test runner to set up Hilt dependency graph
         testInstrumentationRunner = "com.google.samples.apps.nowinandroid.core.testing.NiaTestRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     buildTypes {
@@ -61,6 +62,7 @@ android {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         }
     }
+    testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"
     testOptions.unitTests.isIncludeAndroidResources = true
     namespace = "com.google.samples.apps.nowinandroid"
 }
@@ -127,6 +129,8 @@ dependencies {
     testDemoImplementation(projects.core.testing)
 
     androidTestImplementation(projects.core.testing)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestUtil("androidx.test:orchestrator:1.6.1")
     androidTestImplementation(projects.core.dataTest)
     androidTestImplementation(projects.core.datastoreTest)
     androidTestImplementation(libs.androidx.test.espresso.core)

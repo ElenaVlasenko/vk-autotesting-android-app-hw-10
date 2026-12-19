@@ -1,0 +1,71 @@
+name: Android UI homework
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [hw-10]
+
+permissions:
+  contents: read
+
+jobs:
+  reading:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android platform and enable KVM
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build both APKs before starting the emulator
+        run: ./gradlew :app:assembleDemoDebug :app:assembleDemoDebugAndroidTest --max-workers=2
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          disk-size: 6000M
+          script: ./tools/android-ui.sh
+      - name: Verify that all four scenarios ran and a screenshot was collected
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          results = Path("app/build/outputs/androidTest-results")
+          passed = {
+              case.get("name")
+              for report in results.rglob("TEST-*.xml")
+              for case in ElementTree.parse(report).iter("testcase")
+              if case.get("classname", "").endswith(".ReadingTest")
+              and not any(child.tag in ("failure", "error", "skipped") for child in case)
+          }
+          expected = {
+              "choosingTopicUnlocksFeed", "savedArticleAppearsInBookmarks",
+              "removingLastBookmarkShowsEmptyState", "bookmarkSurvivesHome",
+          }
+          if expected - passed:
+              raise SystemExit(f"Missing successful tests: {expected - passed}")
+          images = Path("build/homework").rglob("savedArticleAppearsInBookmarks-*.png")
+          if not any(image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n") for image in images):
+              raise SystemExit("No PNG from the bookmark test")
+          PYTHON
+      - name: Upload reports and device diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ui-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            build/homework/
