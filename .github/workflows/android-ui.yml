@@ -25,7 +25,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build both APKs before starting the emulator
-        run: ./gradlew :app:assembleDemoDebug :app:assembleDemoDebugAndroidTest --max-workers=2
+        run: ./gradlew :app:assembleDemoDebugAndroidTest :app:assembleDemoDebug --max-workers=4 -Pkotlin.compiler.execution.strategy=in-process
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

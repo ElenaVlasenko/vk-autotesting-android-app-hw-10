@@ -22,4 +22,4 @@ trap collect EXIT
 ./gradlew :app:connectedDemoDebugAndroidTest \
     "-Pandroid.testInstrumentationRunnerArguments.class=$suite" \
     "-Pandroid.testInstrumentationRunnerArguments.hwRunId=$run_id" \
-    --stacktrace --max-workers=2
+    --stacktrace --max-workers=4 -Pkotlin.compiler.execution.strategy=in-process
